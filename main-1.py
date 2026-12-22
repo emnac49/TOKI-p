@@ -29,7 +29,7 @@ def send_warning_webhook(title, description, error_details=None, color=discord.C
     if not WEBHOOK_URL:
         return
     
-    # 1. 채널(웹훅)에는 깔끔한 경고 메시지만 전송
+    # 채널(웹훅)에는 깔끔한 경고 메시지만 전송
     try:
         webhook = discord.SyncWebhook.from_url(WEBHOOK_URL)
         embed = discord.Embed(
@@ -48,7 +48,7 @@ def send_warning_webhook(title, description, error_details=None, color=discord.C
     except Exception as e:
         print(f"경고 웹훅 전송 실패: {e}")
 
-    # 2. 상세 오류 내용(Traceback 등)이 있다면 개발자 개인 DM으로 전송
+    # 상세 오류 내용(Traceback 등)이 있다면 개발자 개인 DM으로 전송
     if error_details:
         DEVELOPER_ID = int(os.environ.get("DEVELOPER_ID", 833473620466204672))
         
@@ -466,7 +466,7 @@ def save_bot_config(config):
 
 bot_config = load_bot_config()
 
-# ==================== 3. 웹 서버: 서버별 명령어 제어 API / 홈페이지 / 디스코드 로그인 ====================
+# ==================== 4. 웹 서버: 서버별 명령어 제어 API / 홈페이지 / 디스코드 로그인 ====================
 from urllib.parse import urlencode
 from werkzeug.middleware.proxy_fix import ProxyFix
 import secrets as _secrets
@@ -580,7 +580,7 @@ def api_guilds():
         return jsonify({"error": "login_required"}), 401
     return _no_store(jsonify({"guilds": manageable_guilds(uid)}))
 
-# ==================== 4. 웹사이트 HTML (약관 전문 100% 복원 + 모바일 최적화) ====================
+# ==================== 4. 웹사이트 HTML (약관 전문 포함) ====================
 HOME_HTML = r"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -790,7 +790,7 @@ button{font-family:inherit;cursor:pointer}
 </div><p id="panel-msg" role="status" style="margin:14px 0 0;font-size:14px;color:#FFD23F;min-height:20px"></p></div></div>
 </div>
 
-<!-- 📄 이용약관 전문 탭 (100% 원본 복원) -->
+<!-- 📄 이용약관 전문 탭 -->
 <div id="tab-terms" class="tab">
 <div class="doc-container" style="max-width:880px;margin:0 auto;padding:48px 20px 80px"><div class="doc-box doc" style="background:#16233A;border:2px solid #2C4266;border-radius:20px;padding:40px;box-shadow:6px 6px 0 #FFD23F">
 <h1>[ TOKI ] 서비스 이용 약관 (Terms of Service)</h1>
@@ -902,7 +902,7 @@ button{font-family:inherit;cursor:pointer}
 </div></div></div>
 </div>
 
-<!-- 🔒 개인정보 처리방침 전문 탭 (100% 원본 복원) -->
+<!-- 🔒 개인정보 처리방침 전문 탭 -->
 <div id="tab-privacy" class="tab">
 <div class="doc-container" style="max-width:880px;margin:0 auto;padding:48px 20px 80px"><div class="doc-box doc" style="background:#16233A;border:2px solid #2C4266;border-radius:20px;padding:40px;box-shadow:6px 6px 0 #FFD23F">
 <h1>[ TOKI ] 개인정보 처리방침 (Privacy Policy)</h1>
@@ -1698,7 +1698,7 @@ class GeneralTicketView(discord.ui.View):
 
 @client.event
 async def on_ready():
-    # 폰(VSCodroid) 환경에서는 락을 무조건 덮어씌워 메인으로 작동하게 함
+    # 터미널 내부 환경에서는 락을 무조건 덮어씌워 메인으로 작동하게 함
     is_render = os.environ.get("RENDER", False)
     if is_render:
         is_primary = r.set("toki_bot_master_lock", "running", nx=True, ex=120)
@@ -1706,7 +1706,7 @@ async def on_ready():
             print("⚠️ [중복 실행 감지] 이미 다른 환경에서 봇이 구동 중입니다! 이 인스턴스는 대기합니다.")
             return
     else:
-        # VSCodroid 환경에서는 강제로 락을 갱신하고 메인으로 실행
+        # 본 터미널 내부에서 작동시킬 때에는 강제로 락을 갱신하고 메인으로 실행
         r.set("toki_bot_master_lock", "running", ex=120)
 
     print(f'성공적으로 로그인했습니다: {client.user}')
@@ -2014,6 +2014,7 @@ async def clear_messages(interaction: discord.Interaction, amount: int):
 clear_messages.onerror = handle_mod_command_error
 
 
+# 2. 잠금
 @client.tree.command(name="잠금", description="현재 채널을 잠급니다 (일반 유저 채팅 금지).")
 @app_commands.checks.has_permissions(manage_channels=True)
 async def lock_channel(interaction: discord.Interaction):
@@ -2035,7 +2036,7 @@ async def lock_channel(interaction: discord.Interaction):
 
 lock_channel.onerror = handle_mod_command_error
 
-
+# 3. 잠금해제
 @client.tree.command(name="잠금해제", description="현재 채널의 잠금을 해제합니다.")
 @app_commands.checks.has_permissions(manage_channels=True)
 async def unlock_channel(interaction: discord.Interaction):
@@ -2058,7 +2059,7 @@ async def unlock_channel(interaction: discord.Interaction):
 unlock_channel.onerror = handle_mod_command_error
 
 
-# 2. 뮤트 (빠른 작업이므로 즉시 응답)
+# 4. 뮤트 (빠른 작업이므로 즉시 응답)
 @client.tree.command(name="뮤트", description="해당 유저를 타임아웃(채팅 금지) 처리합니다.")
 @app_commands.describe(member="대상 유저", minutes="뮤트할 시간(분)", reason="사유")
 @app_commands.checks.has_permissions(moderate_members=True)
@@ -2082,7 +2083,7 @@ async def mute_member(interaction: discord.Interaction, member: discord.Member, 
 mute_member.onerror = handle_mod_command_error
 
 
-# 3. 언뮤트
+# 5. 언뮤트
 @client.tree.command(name="언뮤트", description="해당 유저의 타임아웃을 해제합니다.")
 @app_commands.describe(member="대상 유저")
 @app_commands.checks.has_permissions(moderate_members=True)
@@ -2101,7 +2102,7 @@ async def unmute_member(interaction: discord.Interaction, member: discord.Member
 unmute_member.onerror = handle_mod_command_error
 
 
-# 4. 강퇴
+# 6. 강퇴
 @client.tree.command(name="강퇴", description="해당 유저를 서버에서 추방합니다.")
 @app_commands.describe(member="대상 유저", reason="사유")
 @app_commands.checks.has_permissions(kick_members=True)
@@ -2148,7 +2149,7 @@ async def slash_delete_data(interaction: discord.Interaction):
 slash_delete_data.onerror = handle_mod_command_error
 
 
-# 5. 차단
+# 7. 차단
 @client.tree.command(name="차단", description="해당 유저를 서버에서 차단(밴)합니다.")
 @app_commands.describe(member="대상 유저", reason="사유")
 @app_commands.checks.has_permissions(ban_members=True)
@@ -2171,7 +2172,7 @@ async def ban_member(interaction: discord.Interaction, member: discord.Member, r
 ban_member.onerror = handle_mod_command_error
 
 
-# 6. 차단해제
+# 8. 차단해제
 @client.tree.command(name="차단해제", description="차단된 유저의 ID를 입력하여 차단을 해제합니다.")
 @app_commands.describe(user_id="해제할 유저의 디스코드 ID", reason="사유")
 @app_commands.checks.has_permissions(ban_members=True)
@@ -2193,7 +2194,7 @@ async def unban_member(interaction: discord.Interaction, user_id: str, reason: s
 unban_member.onerror = handle_mod_command_error
 
 
-# 7. 경고 (횟수 지정 가능: 기본 1회, 원하면 2회 이상 입력 가능)
+# 9. 경고 (횟수 지정 가능: 기본 1회, 원하면 2회 이상 입력 가능)
 @client.tree.command(name="경고", description="해당 유저에게 지정한 횟수만큼 경고를 부여합니다.")
 @app_commands.describe(member="대상 유저", amount="부여할 경고 횟수 (기본값: 1)", reason="경고 사유")
 @app_commands.checks.has_permissions(manage_roles=True)
@@ -2226,7 +2227,7 @@ async def warn_member(interaction: discord.Interaction, member: discord.Member, 
 warn_member.onerror = handle_mod_command_error
 
 
-# 8. 경고확인
+# 10. 경고확인
 @client.tree.command(name="경고확인", description="유저의 누적 경고 횟수를 확인합니다.")
 @app_commands.describe(member="대상 유저 (기본값: 자기 자신)")
 async def check_warns(interaction: discord.Interaction, member: discord.Member = None):
@@ -2245,7 +2246,7 @@ async def check_warns(interaction: discord.Interaction, member: discord.Member =
 check_warns.onerror = handle_mod_command_error
 
 
-# 9. 경고차감 (지정한 횟수만큼 차감)
+# 11. 경고차감 (지정한 횟수만큼 차감)
 @client.tree.command(name="경고차감", description="유저의 경고 횟수를 지정한 만큼 차감합니다.")
 @app_commands.describe(member="대상 유저", amount="차감할 횟수 (기본값: 1)")
 @app_commands.checks.has_permissions(manage_roles=True)
